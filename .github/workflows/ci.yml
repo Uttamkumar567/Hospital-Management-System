@@ -25,6 +25,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           pip install -r requirements-dev.txt
+          pip install pip-audit
 
       - name: Check Python Syntax
         run: python -m compileall -q app
@@ -40,3 +41,6 @@ jobs:
 
       - name: Check Formatting
         run: ruff format --check app tests
+
+      - name: Security Vulnerability Scan
+        run: pip-audit
