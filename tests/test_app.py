@@ -1,8 +1,8 @@
-import pytest
 import sys
 from datetime import date, timedelta
 from unittest.mock import Mock
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from app import db
@@ -110,7 +110,6 @@ def test_app_loads_successfully(monkeypatch):
     at.run()
 
     assert not at.exception
-
 
 
 @pytest.mark.parametrize(
