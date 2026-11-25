@@ -1,3 +1,4 @@
+import pytest
 import sys
 from datetime import date, timedelta
 from unittest.mock import Mock
@@ -109,3 +110,50 @@ def test_app_loads_successfully(monkeypatch):
     at.run()
 
     assert not at.exception
+
+
+
+@pytest.mark.parametrize(
+    "menu",
+    [
+        "Dashboard",
+        "Patients",
+        "Doctors",
+        "Appointments",
+        "Medical Records",
+        "Lab Tests",
+        "Prescriptions",
+        "Billing",
+    ],
+)
+def test_all_pages_load_successfully(monkeypatch, menu):
+    # Use the same modules as the application
+    monkeypatch.setitem(sys.modules, "db", db)
+    monkeypatch.setitem(sys.modules, "validators", app_validators)
+
+    # Create fake database cursor
+    fake_cursor = Mock()
+    fake_cursor.fetchone.return_value = {"total": 0}
+    fake_cursor.fetchall.return_value = []
+
+    # Create fake database connection
+    fake_connection = Mock()
+    fake_connection.cursor.return_value = fake_cursor
+
+    # Mock database connection
+    monkeypatch.setattr(
+        db,
+        "get_connection",
+        Mock(return_value=fake_connection),
+    )
+
+    # Load Streamlit application
+    at = AppTest.from_file("../app/app.py", default_timeout=20)
+
+    # Select the required module
+    at.run()
+    at.sidebar.radio[0].set_value(menu)
+    at.run()
+
+    # Verify that the page loads without errors
+    assert not at.exception, f"{menu} page failed to load"
