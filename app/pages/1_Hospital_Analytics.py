@@ -1,20 +1,20 @@
-import streamlit as st
-import pandas as pd
-import mysql.connector
+import logging
 
+import mysql.connector
+import pandas as pd
+import streamlit as st
 from db import get_connection
 
-st.set_page_config(
-    page_title="Hospital Analytics",
-    page_icon="📊",
-    layout="wide"
-)
+logger = logging.getLogger(__name__)
+
+st.set_page_config(page_title="Hospital Analytics", page_icon="📊", layout="wide")
 
 st.title("📊 Hospital Data Analytics")
 st.caption(
     "Operational and business insights generated from the hospital management database. "
     "This page uses aggregate data and does not display patient-level medical details."
 )
+
 
 def query_df(connection, query):
     """Execute a SELECT query and return its rows as a Pandas DataFrame."""
@@ -42,7 +42,8 @@ def load_analytics():
     try:
         # Revenue is aggregated per bill first to avoid multiplying bill totals
         # when joining a bill to its individual line items.
-        revenue = query_df(connection,
+        revenue = query_df(
+            connection,
             """
             SELECT
                 DATE_FORMAT(b.bill_date, '%Y-%m') AS month,
@@ -63,32 +64,43 @@ def load_analytics():
             """,
         )
 
-        appointments = query_df(connection, """
+        appointments = query_df(
+            connection,
+            """
             SELECT
                 DATE_FORMAT(appointment_date, '%Y-%m') AS month,
                 COUNT(*) AS appointments
             FROM Appointment
             GROUP BY DATE_FORMAT(appointment_date, '%Y-%m')
             ORDER BY month
-            """)
+            """,
+        )
 
-        appointment_status = query_df(connection, """
+        appointment_status = query_df(
+            connection,
+            """
             SELECT status, COUNT(*) AS total
             FROM Appointment
             GROUP BY status
             ORDER BY total DESC
-            """)
+            """,
+        )
 
-        departments = query_df(connection, """
+        departments = query_df(
+            connection,
+            """
             SELECT dep.department_name, COUNT(a.appointment_id) AS appointments
             FROM Department dep
             LEFT JOIN Doctor d ON d.department_id = dep.department_id
             LEFT JOIN Appointment a ON a.doctor_id = d.doctor_id
             GROUP BY dep.department_id, dep.department_name
             ORDER BY appointments DESC, dep.department_name
-            """)
+            """,
+        )
 
-        doctors = query_df(connection, """
+        doctors = query_df(
+            connection,
+            """
             SELECT
                 CONCAT('Dr. ', d.first_name, ' ', d.last_name) AS doctor_name,
                 d.specialization,
@@ -98,27 +110,36 @@ def load_analytics():
             GROUP BY d.doctor_id, d.first_name, d.last_name, d.specialization
             ORDER BY appointments DESC, doctor_name
             LIMIT 10
-            """)
+            """,
+        )
 
-        patients = query_df(connection, """
+        patients = query_df(
+            connection,
+            """
             SELECT
                 DATE_FORMAT(registration_date, '%Y-%m') AS month,
                 COUNT(*) AS new_patients
             FROM Patient
             GROUP BY DATE_FORMAT(registration_date, '%Y-%m')
             ORDER BY month
-            """)
+            """,
+        )
 
-        lab_tests = query_df(connection, """
+        lab_tests = query_df(
+            connection,
+            """
             SELECT test_name, COUNT(*) AS total_tests,
                    ROUND(SUM(cost), 2) AS total_cost
             FROM Lab_Test
             GROUP BY test_name
             ORDER BY total_tests DESC, test_name
             LIMIT 10
-            """)
+            """,
+        )
 
-        summary = query_df(connection, """
+        summary = query_df(
+            connection,
+            """
             SELECT
                 (SELECT COUNT(*) FROM Patient WHERE status = 'Active') AS active_patients,
                 (SELECT COUNT(*) FROM Doctor WHERE status = 'Active') AS active_doctors,
@@ -132,15 +153,34 @@ def load_analytics():
                    FROM Bill b
                    LEFT JOIN Bill_Item bi ON bi.bill_id = b.bill_id
                   WHERE b.payment_status = 'Paid') AS collected_amount
-            """)
-        return revenue, appointments, appointment_status, departments, doctors, patients, lab_tests, summary
+            """,
+        )
+        return (
+            revenue,
+            appointments,
+            appointment_status,
+            departments,
+            doctors,
+            patients,
+            lab_tests,
+            summary,
+        )
     finally:
         connection.close()
 
 
 try:
     with st.spinner("Loading hospital analytics from MySQL..."):
-        revenue, appointments, appointment_status, departments, doctors, patients, lab_tests, summary = load_analytics()
+        (
+            revenue,
+            appointments,
+            appointment_status,
+            departments,
+            doctors,
+            patients,
+            lab_tests,
+            summary,
+        ) = load_analytics()
 
     s = summary.iloc[0]
     st.subheader("Hospital overview")
@@ -228,14 +268,16 @@ try:
         "patient_registrations": patients,
         "laboratory_tests": lab_tests,
     }
-    selected_export = st.selectbox("Choose an aggregate report", list(export_frames.keys()))
+    selected_export = st.selectbox(
+        "Choose an aggregate report", list(export_frames.keys())
+    )
     export_data = export_frames[selected_export]
     st.download_button(
         "Download CSV",
         data=export_data.to_csv(index=False).encode("utf-8"),
         file_name=f"{selected_export}.csv",
         mime="text/csv",
-        disabled=export_data.empty
+        disabled=export_data.empty,
     )
 
     st.caption(
@@ -250,6 +292,9 @@ except mysql.connector.Error as err:
         "Check the MySQL connection settings in Streamlit secrets and confirm that the database schema "
         "and sample data have been imported."
     )
-except Exception as err:
-    st.error("An unexpected error occurred while preparing the analytics dashboard.")
-    st.code(str(err))
+except Exception:
+    logger.exception("Unexpected error while preparing hospital analytics.")
+    st.error(
+        "An unexpected error occurred while preparing the analytics dashboard. "
+        "Please check the application logs."
+    )

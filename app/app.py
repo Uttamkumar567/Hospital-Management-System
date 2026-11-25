@@ -1,12 +1,10 @@
-import streamlit as st
 import mysql.connector
-from datetime import date
+import streamlit as st
 from db import get_connection
+from validators import validate_appointment
 
 st.set_page_config(
-    page_title="Hospital Management System",
-    page_icon="🏥",
-    layout="wide"
+    page_title="Hospital Management System", page_icon="🏥", layout="wide"
 )
 
 st.title("🏥 Hospital Management System")
@@ -27,15 +25,14 @@ menu = st.sidebar.radio(
         "Medical Records",
         "Lab Tests",
         "Prescriptions",
-        "Billing"
-    ]
+        "Billing",
+    ],
 )
 
 st.sidebar.divider()
 st.sidebar.caption("DBMS Project • MySQL + Streamlit")
 
 if menu == "Dashboard":
-
     st.title("🏥 Hospital Management Dashboard")
     st.caption("Overview of the hospital management system")
 
@@ -140,7 +137,6 @@ if menu == "Dashboard":
     cursor.close()
     connection.close()
 
-
     # ============================================================
     # 2. KPI CARDS
     # ============================================================
@@ -148,32 +144,18 @@ if menu == "Dashboard":
     col1, col2, col3, col4 = st.columns(4)
 
     with col1:
-        st.metric(
-            "👤 Active Patients",
-            active_patients
-        )
+        st.metric("👤 Active Patients", active_patients)
 
     with col2:
-        st.metric(
-            "👨‍⚕️ Active Doctors",
-            active_doctors
-        )
+        st.metric("👨‍⚕️ Active Doctors", active_doctors)
 
     with col3:
-        st.metric(
-            "📅 Scheduled Appointments",
-            scheduled_appointments
-        )
+        st.metric("📅 Scheduled Appointments", scheduled_appointments)
 
     with col4:
-        st.metric(
-            "💰 Pending Bills",
-            f"₹{pending_bills:,.2f}"
-        )
-
+        st.metric("💰 Pending Bills", f"₹{pending_bills:,.2f}")
 
     st.divider()
-
 
     # ============================================================
     # 3. TODAY'S APPOINTMENTS
@@ -182,19 +164,10 @@ if menu == "Dashboard":
     st.subheader("📅 Today's Appointments")
 
     if todays_appointments:
-
-        st.dataframe(
-            todays_appointments,
-            use_container_width=True,
-            hide_index=True
-        )
+        st.dataframe(todays_appointments, use_container_width=True, hide_index=True)
 
     else:
-
-        st.info(
-            "No appointments scheduled for today."
-        )
-
+        st.info("No appointments scheduled for today.")
 
     # ============================================================
     # 4. PENDING LAB TESTS
@@ -203,30 +176,19 @@ if menu == "Dashboard":
     st.subheader("🧪 Pending Lab Tests")
 
     if pending_lab_tests:
-
-        st.dataframe(
-            pending_lab_tests,
-            use_container_width=True,
-            hide_index=True
-        )
+        st.dataframe(pending_lab_tests, use_container_width=True, hide_index=True)
 
     else:
+        st.success("No pending lab tests. ✅")
 
-        st.success(
-            "No pending lab tests. ✅"
-        )
+elif menu == "Patients":
+    st.header("👨‍⚕️ Patient Management")
 
-elif menu=="Patients":
-   st.header("👨‍⚕️ Patient Management")
-
-    
     # Add New Patient
-    
 
-   st.subheader("➕ Add New Patient")
+    st.subheader("➕ Add New Patient")
 
-   with st.form("add_patient_form"):
-
+    with st.form("add_patient_form"):
         col1, col2 = st.columns(2)
 
         with col1:
@@ -237,35 +199,23 @@ elif menu=="Patients":
 
         with col2:
             last_name = st.text_input("Last Name")
-            gender = st.selectbox(
-                "Gender",
-                ["Male", "Female", "Other"]
-            )
+            gender = st.selectbox("Gender", ["Male", "Female", "Other"])
             email = st.text_input("Email")
             blood_group = st.selectbox(
-                "Blood Group",
-                ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
+                "Blood Group", ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
             )
 
-        registration_date = st.date_input(
-            "Registration Date"
-        )
+        registration_date = st.date_input("Registration Date")
 
-        submitted = st.form_submit_button(
-            "Add Patient"
-        )
+        submitted = st.form_submit_button("Add Patient")
 
-    
     # Insert Patient into Database
-    
 
-   if submitted:
-
+    if submitted:
         if first_name == "" or last_name == "":
             st.error("First Name and Last Name are required.")
 
         else:
-
             connection = None
             cursor = None
 
@@ -298,7 +248,7 @@ elif menu=="Patients":
                     email if email else None,
                     address if address else None,
                     blood_group,
-                    registration_date
+                    registration_date,
                 )
 
                 cursor.execute(query, values)
@@ -310,25 +260,21 @@ elif menu=="Patients":
                 st.rerun()
 
             except mysql.connector.Error as err:
-
-                st.error(
-                    f"Database error: {err}"
-                )
+                st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
                 if connection:
                     connection.close()
-    # Update Patient 
+    # Update Patient
 
-   st.subheader("✏️ Update Patient")
-   connection=get_connection();
-   cursor=connection.cursor(dictionary=True)
+    st.subheader("✏️ Update Patient")
+    connection = get_connection()
+    cursor = connection.cursor(dictionary=True)
 
-   cursor.execute("""
+    cursor.execute("""
     SELECT
         patient_id,
         first_name,
@@ -344,122 +290,84 @@ elif menu=="Patients":
     ORDER BY patient_id;
   """)
 
-   patient_list = cursor.fetchall()
+    patient_list = cursor.fetchall()
 
-   cursor.close()
-   connection.close()
+    cursor.close()
+    connection.close()
 
-   if patient_list:
-       patient_options={
-           f"{p['patient_id']}-{p['first_name']} {p['last_name']}":
-           p
-           for p in patient_list
-       }
-       selected_patient_name=st.selectbox(
-           "select Patient",
-           list(patient_options.keys())
-       )
-       selected_patient=patient_options[selected_patient_name]
+    if patient_list:
+        patient_options = {
+            f"{p['patient_id']}-{p['first_name']} {p['last_name']}": p
+            for p in patient_list
+        }
+        selected_patient_name = st.selectbox(
+            "select Patient", list(patient_options.keys())
+        )
+        selected_patient = patient_options[selected_patient_name]
 
-       with st.form("update_patient_form"):
-           col1,col2=st.columns(2)
+        with st.form("update_patient_form"):
+            col1, col2 = st.columns(2)
 
-           with col1:
-               first_name=st.text_input(
-                   "First Name",
-                   value=selected_patient["first_name"]
-               )
-               date_of_birth = st.date_input(
-                "Date of Birth",
-                value=selected_patient["date_of_birth"]
-               )
+            with col1:
+                first_name = st.text_input(
+                    "First Name", value=selected_patient["first_name"]
+                )
+                date_of_birth = st.date_input(
+                    "Date of Birth", value=selected_patient["date_of_birth"]
+                )
 
-               phone = st.text_input(
-                "Phone",
-                value=selected_patient["phone"] or ""
-               )
+                phone = st.text_input("Phone", value=selected_patient["phone"] or "")
 
-               address = st.text_input(
-                "Address",
-                value=selected_patient["address"] or ""
-               )
-           with col2:
-              last_name = st.text_input(
-                "Last Name",
-                value=selected_patient["last_name"]
-              )
+                address = st.text_input(
+                    "Address", value=selected_patient["address"] or ""
+                )
+            with col2:
+                last_name = st.text_input(
+                    "Last Name", value=selected_patient["last_name"]
+                )
 
-              gender_options = [
-                "Male",
-                "Female",
-                "Other"
-              ]
+                gender_options = ["Male", "Female", "Other"]
 
-              current_gender = selected_patient["gender"]
+                current_gender = selected_patient["gender"]
 
-              gender_index = (
-                gender_options.index(current_gender)
-                if current_gender in gender_options
-                else 0
-              )
+                gender_index = (
+                    gender_options.index(current_gender)
+                    if current_gender in gender_options
+                    else 0
+                )
 
-              gender = st.selectbox(
-                "Gender",
-                gender_options,
-                index=gender_index
-              )
+                gender = st.selectbox("Gender", gender_options, index=gender_index)
 
-              email = st.text_input(
-                "Email",
-                value=selected_patient["email"] or ""
-              )
+                email = st.text_input("Email", value=selected_patient["email"] or "")
 
-              blood_group_options = [
-                "A+",
-                "A-",
-                "B+",
-                "B-",
-                "AB+",
-                "AB-",
-                "O+",
-                "O-"
-              ]
+                blood_group_options = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]
 
-              current_blood_group = selected_patient["blood_group"]
+                current_blood_group = selected_patient["blood_group"]
 
-              blood_group_index = (
-                blood_group_options.index(current_blood_group)
-                if current_blood_group in blood_group_options
-                else 0
-              )
+                blood_group_index = (
+                    blood_group_options.index(current_blood_group)
+                    if current_blood_group in blood_group_options
+                    else 0
+                )
 
-              blood_group = st.selectbox(
-                "Blood Group",
-                blood_group_options,
-                index=blood_group_index
-              )
+                blood_group = st.selectbox(
+                    "Blood Group", blood_group_options, index=blood_group_index
+                )
 
-           submitted = st.form_submit_button(
-            "Update Patient"
-           ) 
-       if submitted:
+            submitted = st.form_submit_button("Update Patient")
+        if submitted:
+            if first_name == "" or last_name == "":
+                st.error("First Name and Last Name are required.")
 
-           if first_name == "" or last_name == "":
-              st.error(
-                "First Name and Last Name are required."
-            )
+            else:
+                connection = None
+                cursor = None
 
-           else:
+                try:
+                    connection = get_connection()
+                    cursor = connection.cursor()
 
-            connection = None
-            cursor = None
-
-            try:
-
-                connection = get_connection()
-                cursor = connection.cursor()
-
-                query = """
+                    query = """
                     UPDATE Patient
                     SET
                         first_name = %s,
@@ -473,52 +381,46 @@ elif menu=="Patients":
                     WHERE patient_id = %s
                 """
 
-                values = (
-                    first_name,
-                    last_name,
-                    date_of_birth,
-                    gender,
-                    phone if phone else None,
-                    email if email else None,
-                    address if address else None,
-                    blood_group,
-                    selected_patient["patient_id"]
-                )
+                    values = (
+                        first_name,
+                        last_name,
+                        date_of_birth,
+                        gender,
+                        phone if phone else None,
+                        email if email else None,
+                        address if address else None,
+                        blood_group,
+                        selected_patient["patient_id"],
+                    )
 
-                cursor.execute(query, values)
+                    cursor.execute(query, values)
 
-                connection.commit()
+                    connection.commit()
 
-                st.success(
-                    "Patient updated successfully! ✅"
-                )
+                    st.success("Patient updated successfully! ✅")
 
-                st.rerun()
+                    st.rerun()
 
-            except mysql.connector.Error as err:
+                except mysql.connector.Error as err:
+                    st.error(f"Database error: {err}")
 
-                st.error(
-                    f"Database error: {err}"
-                )
+                finally:
+                    if cursor:
+                        cursor.close()
 
-            finally:
+                    if connection:
+                        connection.close()
+    else:
+        st.info("No patients available to update.")
 
-                if cursor:
-                    cursor.close()
+    # Delete patients
 
-                if connection:
-                    connection.close()
-   else:
-     st.info("No patients available to update.")              
-    
-    #Delete patients
+    st.subheader("🚫 Deactivate Patient")
 
-   st.subheader("🚫 Deactivate Patient")
+    connection = get_connection()
+    cursor = connection.cursor(dictionary=True)
 
-   connection=get_connection()
-   cursor=connection.cursor(dictionary=True)
-
-   cursor.execute("""
+    cursor.execute("""
     SELECT
         patient_id,
         first_name,
@@ -529,73 +431,61 @@ elif menu=="Patients":
     ORDER BY patient_id;
     """)
 
-   patient_list=cursor.fetchall()
+    patient_list = cursor.fetchall()
 
-   cursor.close()
-   connection.close()
+    cursor.close()
+    connection.close()
 
-   if patient_list:
-      patient_options = {
-        f"{p['patient_id']} - {p['first_name']} {p['last_name']}": p
-        for p in patient_list
+    if patient_list:
+        patient_options = {
+            f"{p['patient_id']} - {p['first_name']} {p['last_name']}": p
+            for p in patient_list
         }
-      selected_patient_name = st.selectbox(
-        "Select Patient to Deactivate",
-        list(patient_options.keys()),
-        key="deactivate_patient"
-      )
-      selected_patient = patient_options[selected_patient_name]
-      if st.button("Deactive Patient"):
-          
-              connection=None
-              cursor=None
+        selected_patient_name = st.selectbox(
+            "Select Patient to Deactivate",
+            list(patient_options.keys()),
+            key="deactivate_patient",
+        )
+        selected_patient = patient_options[selected_patient_name]
+        if st.button("Deactive Patient"):
+            connection = None
+            cursor = None
 
-              try:
-                  connection=get_connection()
-                  cursor=connection.cursor()
+            try:
+                connection = get_connection()
+                cursor = connection.cursor()
 
-                  query="""
+                query = """
                         UPDATE patient
                         set status='Inactive'
                         where patient_id=%s
                     """
-                  value=(
-                      selected_patient["patient_id"],
-                    )
+                value = (selected_patient["patient_id"],)
 
-                  cursor.execute(query,value)
-                  connection.commit()
+                cursor.execute(query, value)
+                connection.commit()
 
-                  st.success(
-                      "Patient deactivated successfully! ✅"
-                  )
-              except mysql.connector.Error as err:
-                  connection.rollback()
+                st.success("Patient deactivated successfully! ✅")
+            except mysql.connector.Error as err:
+                connection.rollback()
 
-                  st.error(
-                      f"Database Error:{err}"
-                  )
-              finally:
-                  if cursor:
-                      cursor.close()
-                  if connection:
-                      connection.close()
-   else:
-       st.info("No Ptients available to deactive.")                   
-                  
+                st.error(f"Database Error:{err}")
+            finally:
+                if cursor:
+                    cursor.close()
+                if connection:
+                    connection.close()
+    else:
+        st.info("No Ptients available to deactive.")
 
-
-
-    
     # Display Existing Patients
-    
 
-   st.subheader("📋 Registered Patients")
+    st.subheader("📋 Registered Patients")
 
-   connection = get_connection()
-   cursor = connection.cursor(dictionary=True)
+    connection = get_connection()
+    cursor = connection.cursor(dictionary=True)
 
-   cursor.execute("""
+    cursor.execute("""
         SELECT
             patient_id,
             first_name,
@@ -612,22 +502,16 @@ elif menu=="Patients":
         ORDER BY patient_id;
     """)
 
-   patients = cursor.fetchall()
+    patients = cursor.fetchall()
 
-   cursor.close()
-   connection.close()
+    cursor.close()
+    connection.close()
 
-   st.dataframe(
-        patients,
-        use_container_width=True
-    )
+    st.dataframe(patients, use_container_width=True)
 elif menu == "Doctors":
-
     st.header("👨‍⚕️ Doctor Management")
 
-    
     # Add New Doctor
-    
 
     st.subheader("➕ Add New Doctor")
 
@@ -649,70 +533,45 @@ elif menu == "Doctors":
     connection.close()
 
     if not departments:
-
         st.warning("No departments available.")
 
     else:
-
         department_options = {
-            d["department_name"]: d["department_id"]
-            for d in departments
+            d["department_name"]: d["department_id"] for d in departments
         }
 
         with st.form("add_doctor_form"):
-
             col1, col2 = st.columns(2)
 
             with col1:
+                first_name = st.text_input("First Name")
 
-                first_name = st.text_input(
-                    "First Name"
-                )
+                specialization = st.text_input("Specialization")
 
-                specialization = st.text_input(
-                    "Specialization"
-                )
+                phone = st.text_input("Phone")
 
-                phone = st.text_input(
-                    "Phone"
-                )
-
-                license_number = st.text_input(
-                    "License Number"
-                )
+                license_number = st.text_input("License Number")
 
             with col2:
+                last_name = st.text_input("Last Name")
 
-                last_name = st.text_input(
-                    "Last Name"
-                )
-
-                email = st.text_input(
-                    "Email"
-                )
+                email = st.text_input("Email")
 
                 department_name = st.selectbox(
-                    "Department",
-                    list(department_options.keys())
+                    "Department", list(department_options.keys())
                 )
 
-            submitted = st.form_submit_button(
-                "Add Doctor"
-            )
+            submitted = st.form_submit_button("Add Doctor")
 
-        
         # Insert Doctor
-        
 
         if submitted:
-
             if (
                 first_name == ""
                 or last_name == ""
                 or specialization == ""
                 or license_number == ""
             ):
-
                 st.error(
                     "First Name, Last Name, "
                     "Specialization and License Number "
@@ -720,12 +579,10 @@ elif menu == "Doctors":
                 )
 
             else:
-
                 connection = None
                 cursor = None
 
                 try:
-
                     connection = get_connection()
                     cursor = connection.cursor()
 
@@ -750,39 +607,28 @@ elif menu == "Doctors":
                         phone if phone else None,
                         email if email else None,
                         license_number,
-                        department_options[department_name]
+                        department_options[department_name],
                     )
 
-                    cursor.execute(
-                        query,
-                        values
-                    )
+                    cursor.execute(query, values)
 
                     connection.commit()
 
-                    st.success(
-                        "Doctor added successfully! ✅"
-                    )
+                    st.success("Doctor added successfully! ✅")
 
                 except mysql.connector.Error as err:
-
                     connection.rollback()
 
-                    st.error(
-                        f"Database error: {err}"
-                    )
+                    st.error(f"Database error: {err}")
 
                 finally:
-
                     if cursor:
                         cursor.close()
 
                     if connection:
                         connection.close()
 
-    
     # Display Doctors
-    
 
     st.subheader("📋 Registered Doctors")
 
@@ -811,14 +657,9 @@ elif menu == "Doctors":
     cursor.close()
     connection.close()
 
-    st.dataframe(
-        doctors,
-        use_container_width=True
-    )
+    st.dataframe(doctors, use_container_width=True)
 
-
-   # Update Doctor
-
+    # Update Doctor
 
     st.subheader("✏️ Update Doctor")
 
@@ -847,7 +688,6 @@ elif menu == "Doctors":
     cursor.close()
     connection.close()
 
-
     # Get departments
     connection = get_connection()
     cursor = connection.cursor(dictionary=True)
@@ -865,9 +705,7 @@ elif menu == "Doctors":
     cursor.close()
     connection.close()
 
-
     if doctor_list and departments:
-
         # --------------------------------
         # Doctor dropdown
         # --------------------------------
@@ -878,23 +716,16 @@ elif menu == "Doctors":
         }
 
         selected_doctor_name = st.selectbox(
-            "Select Doctor",
-            list(doctor_options.keys()),
-            key="update_doctor"
+            "Select Doctor", list(doctor_options.keys()), key="update_doctor"
         )
 
         selected_doctor = doctor_options[selected_doctor_name]
 
-
-        
         # Department dictionary
-        
 
         department_options = {
-            d["department_name"]: d["department_id"]
-            for d in departments
+            d["department_name"]: d["department_id"] for d in departments
         }
-
 
         # Find current department name
         current_department_name = next(
@@ -903,55 +734,37 @@ elif menu == "Doctors":
                 for d in departments
                 if d["department_id"] == selected_doctor["department_id"]
             ),
-            None
+            None,
         )
 
-
-        
         # Update Form
-        
 
         with st.form("update_doctor_form"):
-
             col1, col2 = st.columns(2)
 
             with col1:
-
                 first_name = st.text_input(
-                    "First Name",
-                    value=selected_doctor["first_name"]
+                    "First Name", value=selected_doctor["first_name"]
                 )
 
                 specialization = st.text_input(
-                    "Specialization",
-                    value=selected_doctor["specialization"]
+                    "Specialization", value=selected_doctor["specialization"]
                 )
 
-                phone = st.text_input(
-                    "Phone",
-                    value=selected_doctor["phone"] or ""
-                )
+                phone = st.text_input("Phone", value=selected_doctor["phone"] or "")
 
                 license_number = st.text_input(
-                    "License Number",
-                    value=selected_doctor["license_number"]
+                    "License Number", value=selected_doctor["license_number"]
                 )
 
             with col2:
-
                 last_name = st.text_input(
-                    "Last Name",
-                    value=selected_doctor["last_name"]
+                    "Last Name", value=selected_doctor["last_name"]
                 )
 
-                email = st.text_input(
-                    "Email",
-                    value=selected_doctor["email"] or ""
-                )
+                email = st.text_input("Email", value=selected_doctor["email"] or "")
 
-                department_names = list(
-                    department_options.keys()
-                )
+                department_names = list(department_options.keys())
 
                 department_index = (
                     department_names.index(current_department_name)
@@ -960,37 +773,26 @@ elif menu == "Doctors":
                 )
 
                 department_name = st.selectbox(
-                    "Department",
-                    department_names,
-                    index=department_index
+                    "Department", department_names, index=department_index
                 )
 
             col_update, col_deactivate = st.columns(2)
 
             with col_update:
-                submitted = st.form_submit_button(
-                    "✏️ Update Doctor"
-                )
+                submitted = st.form_submit_button("✏️ Update Doctor")
 
             with col_deactivate:
-                deactivate = st.form_submit_button(
-                    "🚫 Deactivate Doctor"
-                )
+                deactivate = st.form_submit_button("🚫 Deactivate Doctor")
 
-
-        
         # Update Database
-        
 
         if submitted:
-
             if (
                 first_name == ""
                 or last_name == ""
                 or specialization == ""
                 or license_number == ""
             ):
-
                 st.error(
                     "First Name, Last Name, "
                     "Specialization and License Number "
@@ -998,12 +800,10 @@ elif menu == "Doctors":
                 )
 
             else:
-
                 connection = None
                 cursor = None
 
                 try:
-
                     connection = get_connection()
                     cursor = connection.cursor()
 
@@ -1028,43 +828,32 @@ elif menu == "Doctors":
                         email if email else None,
                         license_number,
                         department_options[department_name],
-                        selected_doctor["doctor_id"]
+                        selected_doctor["doctor_id"],
                     )
 
-                    cursor.execute(
-                        query,
-                        values
-                    )
+                    cursor.execute(query, values)
 
                     connection.commit()
 
-                    st.success(
-                        "Doctor updated successfully! ✅"
-                    )
+                    st.success("Doctor updated successfully! ✅")
                     st.rerun()
 
                 except mysql.connector.Error as err:
-
                     connection.rollback()
 
-                    st.error(
-                        f"Database error: {err}"
-                    )
+                    st.error(f"Database error: {err}")
 
                 finally:
-
                     if cursor:
                         cursor.close()
 
                     if connection:
                         connection.close()
         if deactivate:
-
             connection = None
             cursor = None
 
             try:
-
                 connection = get_connection()
                 cursor = connection.cursor()
 
@@ -1074,43 +863,30 @@ elif menu == "Doctors":
                     WHERE doctor_id = %s
                 """
 
-                values = (
-                    selected_doctor["doctor_id"],
-                )
+                values = (selected_doctor["doctor_id"],)
 
                 cursor.execute(query, values)
 
                 connection.commit()
 
-                st.success(
-                    "Doctor deactivated successfully! ✅"
-                )
+                st.success("Doctor deactivated successfully! ✅")
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 connection.rollback()
 
-                st.error(
-                    f"Database error: {err}"
-                )
+                st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
                 if connection:
                     connection.close()
     else:
-
-        st.info(
-            "Doctors or departments are not available."
-        )
+        st.info("Doctors or departments are not available.")
 
 
-
-    
 elif menu == "Appointments":
     st.header("📅 Appointment Management")
 
@@ -1147,53 +923,37 @@ elif menu == "Appointments":
     cursor.close()
     connection.close()
     patient_options = {
-        f'{p["patient_id"]} - {p["first_name"]} {p["last_name"]}':
-        p["patient_id"]
+        f"{p['patient_id']} - {p['first_name']} {p['last_name']}": p["patient_id"]
         for p in patients
     }
 
     doctor_options = {
-        f'{d["doctor_id"]} - Dr. {d["first_name"]} {d["last_name"]} ({d["specialization"]})':
-        d["doctor_id"]
+        f"{d['doctor_id']} - Dr. {d['first_name']} {d['last_name']} ({d['specialization']})": d[
+            "doctor_id"
+        ]
         for d in doctors
     }
     st.subheader("📅 Book New Appointment")
 
     with st.form("book_appointment_form"):
+        selected_patient = st.selectbox("Select Patient", list(patient_options.keys()))
 
-        selected_patient = st.selectbox(
-            "Select Patient",
-            list(patient_options.keys())
-        )
+        selected_doctor = st.selectbox("Select Doctor", list(doctor_options.keys()))
 
-        selected_doctor = st.selectbox(
-            "Select Doctor",
-            list(doctor_options.keys())
-        )
+        appointment_date = st.date_input("Appointment Date")
 
-        appointment_date = st.date_input(
-            "Appointment Date"
-        )
+        appointment_time = st.time_input("Appointment Time")
 
-        appointment_time = st.time_input(
-            "Appointment Time"
-        )
+        reason = st.text_area("Reason for Visit")
 
-        reason = st.text_area(
-            "Reason for Visit"
-        )
+        submitted = st.form_submit_button("📅 Book Appointment")
 
-        submitted = st.form_submit_button(
-            "📅 Book Appointment"
-        )
     if submitted:
+        validation_error = validate_appointment(appointment_date, reason)
 
-        if appointment_date < date.today():
-         st.error("Appointment date cannot be in the past.")
-         st.stop()
-        if not reason.strip():
-         st.error("Please enter the reason for the appointment.")
-         st.stop()
+        if validation_error:
+            st.error(validation_error)
+            st.stop()
 
         patient_id = patient_options[selected_patient]
         doctor_id = doctor_options[selected_doctor]
@@ -1224,25 +984,22 @@ elif menu == "Appointments":
                 appointment_date,
                 appointment_time,
                 reason,
-                "Scheduled"
+                "Scheduled",
             )
 
             cursor.execute(query, values)
             connection.commit()
 
             st.success("Appointment booked successfully! ✅")
-
             st.rerun()
 
         except mysql.connector.Error as err:
-
             if connection:
                 connection.rollback()
 
             st.error(f"Database error: {err}")
 
         finally:
-
             if cursor:
                 cursor.close()
 
@@ -1277,36 +1034,24 @@ elif menu == "Appointments":
     cursor.close()
     connection.close()
 
-    st.dataframe(
-        appointments,
-        use_container_width=True
-    )
+    st.dataframe(appointments, use_container_width=True)
     st.subheader("🔄 Update Appointment Status")
 
     if appointments:
-
         appointment_options = {
-            f'{a["appointment_id"]} - '
-            f'{a["patient_name"]} with {a["doctor_name"]} '
-            f'({a["appointment_date"]})':
-            a
+            f"{a['appointment_id']} - "
+            f"{a['patient_name']} with {a['doctor_name']} "
+            f"({a['appointment_date']})": a
             for a in appointments
         }
 
         selected_appointment_name = st.selectbox(
-            "Select Appointment",
-            list(appointment_options.keys())
+            "Select Appointment", list(appointment_options.keys())
         )
 
-        selected_appointment = appointment_options[
-            selected_appointment_name
-        ]
+        selected_appointment = appointment_options[selected_appointment_name]
 
-        status_options = [
-            "Scheduled",
-            "Completed",
-            "Cancelled"
-        ]
+        status_options = ["Scheduled", "Completed", "Cancelled"]
 
         current_status = selected_appointment["status"]
 
@@ -1317,13 +1062,10 @@ elif menu == "Appointments":
         )
 
         new_status = st.selectbox(
-            "Appointment Status",
-            status_options,
-            index=status_index
+            "Appointment Status", status_options, index=status_index
         )
 
         if st.button("🔄 Update Status"):
-
             connection = None
             cursor = None
 
@@ -1337,10 +1079,7 @@ elif menu == "Appointments":
                     WHERE appointment_id = %s
                 """
 
-                values = (
-                    new_status,
-                    selected_appointment["appointment_id"]
-                )
+                values = (new_status, selected_appointment["appointment_id"])
 
                 cursor.execute(query, values)
                 connection.commit()
@@ -1350,14 +1089,12 @@ elif menu == "Appointments":
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
                 st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
@@ -1365,7 +1102,6 @@ elif menu == "Appointments":
                     connection.close()
 
 elif menu == "Medical Records":
-
     st.header("🩺 Medical Record Management")
 
     connection = get_connection()
@@ -1399,10 +1135,7 @@ elif menu == "Medical Records":
 
     st.subheader("📋 Medical Records")
 
-    st.dataframe(
-        medical_records,
-        use_container_width=True
-    )
+    st.dataframe(medical_records, use_container_width=True)
 
     st.subheader("➕ Create Medical Record")
 
@@ -1433,46 +1166,29 @@ elif menu == "Medical Records":
     connection.close()
 
     if eligible_appointments:
-
         appointment_options = {
-            f'{a["appointment_id"]} - '
-            f'{a["patient_name"]} with {a["doctor_name"]} '
-            f'({a["appointment_date"]})':
-            a["appointment_id"]
+            f"{a['appointment_id']} - "
+            f"{a['patient_name']} with {a['doctor_name']} "
+            f"({a['appointment_date']})": a["appointment_id"]
             for a in eligible_appointments
         }
 
         selected_appointment = st.selectbox(
-            "Select Completed Appointment",
-            list(appointment_options.keys())
+            "Select Completed Appointment", list(appointment_options.keys())
         )
         with st.form("medical_record_form"):
+            diagnosis = st.text_input("Diagnosis")
 
-            diagnosis = st.text_input(
-                "Diagnosis"
-            )
+            symptoms = st.text_area("Symptoms")
 
-            symptoms = st.text_area(
-                "Symptoms"
-            )
+            treatment = st.text_area("Treatment")
 
-            treatment = st.text_area(
-                "Treatment"
-            )
+            notes = st.text_area("Additional Notes")
 
-            notes = st.text_area(
-                "Additional Notes"
-            )
+            record_date = st.date_input("Record Date")
 
-            record_date = st.date_input(
-                "Record Date"
-            )
-
-            submitted = st.form_submit_button(
-                "💾 Save Medical Record"
-            )
+            submitted = st.form_submit_button("💾 Save Medical Record")
         if submitted:
-
             appointment_id = appointment_options[selected_appointment]
 
             connection = None
@@ -1501,7 +1217,7 @@ elif menu == "Medical Records":
                     symptoms,
                     treatment,
                     notes,
-                    record_date
+                    record_date,
                 )
 
                 cursor.execute(query, values)
@@ -1512,21 +1228,21 @@ elif menu == "Medical Records":
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
                 st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
                 if connection:
                     connection.close()
     else:
-        st.info("No completed appointments are available for creating a medical record.")
+        st.info(
+            "No completed appointments are available for creating a medical record."
+        )
 
 elif menu == "Lab Tests":
     st.header("🧪 Lab Test Management")
@@ -1563,11 +1279,7 @@ elif menu == "Lab Tests":
 
     st.subheader("📋 Laboratory Tests")
 
-    st.dataframe(
-        lab_tests,
-        use_container_width=True
-    )
-
+    st.dataframe(lab_tests, use_container_width=True)
 
     st.subheader("➕ Add Lab Test")
 
@@ -1595,53 +1307,31 @@ elif menu == "Lab Tests":
     connection.close()
 
     if eligible_appointments:
-
         appointment_options = {
-            f'{a["appointment_id"]} - '
-            f'{a["patient_name"]} with {a["doctor_name"]} '
-            f'({a["appointment_date"]})':
-            a["appointment_id"]
+            f"{a['appointment_id']} - "
+            f"{a['patient_name']} with {a['doctor_name']} "
+            f"({a['appointment_date']})": a["appointment_id"]
             for a in eligible_appointments
         }
 
         selected_appointment = st.selectbox(
-            "Select Appointment",
-            list(appointment_options.keys())
+            "Select Appointment", list(appointment_options.keys())
         )
         with st.form("lab_test_form"):
+            test_name = st.text_input("Test Name")
 
-            test_name = st.text_input(
-                "Test Name"
-            )
+            test_date = st.date_input("Test Date")
 
-            test_date = st.date_input(
-                "Test Date"
-            )
+            reference_range = st.text_input("Reference Range")
 
-            reference_range = st.text_input(
-                "Reference Range"
-            )
+            cost = st.number_input("Cost", min_value=0.0, step=50.0)
 
-            cost = st.number_input(
-                "Cost",
-                min_value=0.0,
-                step=50.0
-            )
+            status = st.selectbox("Status", ["Pending", "Completed"])
 
-            status = st.selectbox(
-                "Status",
-                ["Pending", "Completed"]
-            )
+            result = st.text_area("Result")
 
-            result = st.text_area(
-                "Result"
-            )
-
-            submitted = st.form_submit_button(
-                "🧪 Add Lab Test"
-            )
+            submitted = st.form_submit_button("🧪 Add Lab Test")
         if submitted:
-
             if not test_name.strip():
                 st.error("Please enter the test name.")
                 st.stop()
@@ -1676,7 +1366,7 @@ elif menu == "Lab Tests":
                     result,
                     reference_range,
                     status,
-                    cost
+                    cost,
                 )
 
                 cursor.execute(query, values)
@@ -1687,14 +1377,12 @@ elif menu == "Lab Tests":
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
                 st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
@@ -1702,7 +1390,6 @@ elif menu == "Lab Tests":
                     connection.close()
 
 elif menu == "Prescriptions":
-
     st.header("💊 Prescription Management")
 
     # ============================================================
@@ -1740,13 +1427,9 @@ elif menu == "Prescriptions":
     st.subheader("📋 Prescriptions")
 
     if prescriptions:
-        st.dataframe(
-            prescriptions,
-            use_container_width=True
-        )
+        st.dataframe(prescriptions, use_container_width=True)
     else:
         st.info("No prescriptions found.")
-
 
     # ============================================================
     # 2. CREATE PRESCRIPTION
@@ -1781,42 +1464,31 @@ elif menu == "Prescriptions":
     connection.close()
 
     if eligible_records:
-
         record_options = {
-            f'{r["record_id"]} - '
-            f'{r["patient_name"]} with {r["doctor_name"]}':
-            r["record_id"]
+            f"{r['record_id']} - {r['patient_name']} with {r['doctor_name']}": r[
+                "record_id"
+            ]
             for r in eligible_records
         }
 
         selected_record = st.selectbox(
-            "Select Medical Record",
-            list(record_options.keys())
+            "Select Medical Record", list(record_options.keys())
         )
 
         with st.form("prescription_form"):
+            prescription_date = st.date_input("Prescription Date")
 
-            prescription_date = st.date_input(
-                "Prescription Date"
-            )
+            instructions = st.text_area("General Instructions")
 
-            instructions = st.text_area(
-                "General Instructions"
-            )
-
-            submitted = st.form_submit_button(
-                "💊 Create Prescription"
-            )
+            submitted = st.form_submit_button("💊 Create Prescription")
 
         if submitted:
-
             record_id = record_options[selected_record]
 
             connection = None
             cursor = None
 
             try:
-
                 connection = get_connection()
                 cursor = connection.cursor()
 
@@ -1830,33 +1502,23 @@ elif menu == "Prescriptions":
                     VALUES (%s, %s, %s)
                 """
 
-                values = (
-                    record_id,
-                    prescription_date,
-                    instructions
-                )
+                values = (record_id, prescription_date, instructions)
 
                 cursor.execute(query, values)
 
                 connection.commit()
 
-                st.success(
-                    "Prescription created successfully! ✅"
-                )
+                st.success("Prescription created successfully! ✅")
 
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
-                st.error(
-                    f"Database error: {err}"
-                )
+                st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
@@ -1864,11 +1526,7 @@ elif menu == "Prescriptions":
                     connection.close()
 
     else:
-
-        st.info(
-            "No medical records are available for creating a new prescription."
-        )
-
+        st.info("No medical records are available for creating a new prescription.")
 
     # ============================================================
     # 3. ADD MEDICINE TO PRESCRIPTION
@@ -1919,80 +1577,49 @@ elif menu == "Prescriptions":
     cursor.close()
     connection.close()
 
-
     if prescription_options_data and medicines:
-
         prescription_options = {
-            f'{p["prescription_id"]} - '
-            f'{p["patient_name"]} '
-            f'({p["prescription_date"]})':
-            p["prescription_id"]
+            f"{p['prescription_id']} - "
+            f"{p['patient_name']} "
+            f"({p['prescription_date']})": p["prescription_id"]
             for p in prescription_options_data
         }
 
         medicine_options = {
-            f'{m["medicine_name"]} - '
-            f'{m["manufacturer"]} '
-            f'(₹{m["unit_price"]}) '
-            f'[Stock: {m["stock_quantity"]}]':
-            m
+            f"{m['medicine_name']} - "
+            f"{m['manufacturer']} "
+            f"(₹{m['unit_price']}) "
+            f"[Stock: {m['stock_quantity']}]": m
             for m in medicines
         }
 
         selected_prescription = st.selectbox(
-            "Select Prescription",
-            list(prescription_options.keys())
+            "Select Prescription", list(prescription_options.keys())
         )
 
         selected_medicine = st.selectbox(
-            "Select Medicine",
-            list(medicine_options.keys())
+            "Select Medicine", list(medicine_options.keys())
         )
 
-        selected_medicine_data = medicine_options[
-            selected_medicine
-        ]
+        selected_medicine_data = medicine_options[selected_medicine]
 
         with st.form("prescription_item_form"):
+            dosage = st.text_input("Dosage", placeholder="e.g. 500 mg")
 
-            dosage = st.text_input(
-                "Dosage",
-                placeholder="e.g. 500 mg"
-            )
+            frequency = st.text_input("Frequency", placeholder="e.g. Twice daily")
 
-            frequency = st.text_input(
-                "Frequency",
-                placeholder="e.g. Twice daily"
-            )
+            duration = st.text_input("Duration", placeholder="e.g. 5 days")
 
-            duration = st.text_input(
-                "Duration",
-                placeholder="e.g. 5 days"
-            )
+            quantity = st.number_input("Quantity", min_value=1, step=1)
 
-            quantity = st.number_input(
-                "Quantity",
-                min_value=1,
-                step=1
-            )
-
-            submitted_item = st.form_submit_button(
-                "➕ Add Medicine"
-            )
+            submitted_item = st.form_submit_button("➕ Add Medicine")
 
         if submitted_item:
+            prescription_id = prescription_options[selected_prescription]
 
-            prescription_id = prescription_options[
-                selected_prescription
-            ]
+            medicine_id = selected_medicine_data["medicine_id"]
 
-            medicine_id = selected_medicine_data[
-                "medicine_id"
-            ]
-
-            current_stock = selected_medicine_data[
-                "stock_quantity"
-            ]
+            current_stock = selected_medicine_data["stock_quantity"]
 
             # Basic validation
             if not dosage.strip():
@@ -2004,16 +1631,13 @@ elif menu == "Prescriptions":
                 st.stop()
 
             if quantity > current_stock:
-                st.error(
-                    f"Only {current_stock} units are available in stock."
-                )
+                st.error(f"Only {current_stock} units are available in stock.")
                 st.stop()
 
             connection = None
             cursor = None
 
             try:
-
                 connection = get_connection()
                 cursor = connection.cursor()
 
@@ -2040,13 +1664,10 @@ elif menu == "Prescriptions":
                     dosage,
                     frequency,
                     duration,
-                    quantity
+                    quantity,
                 )
 
-                cursor.execute(
-                    insert_query,
-                    insert_values
-                )
+                cursor.execute(insert_query, insert_values)
 
                 # Reduce medicine stock
                 update_stock_query = """
@@ -2055,34 +1676,22 @@ elif menu == "Prescriptions":
                     WHERE medicine_id = %s
                 """
 
-                cursor.execute(
-                    update_stock_query,
-                    (
-                        quantity,
-                        medicine_id
-                    )
-                )
+                cursor.execute(update_stock_query, (quantity, medicine_id))
 
                 # Commit both operations
                 connection.commit()
 
-                st.success(
-                    "Medicine added to prescription successfully! ✅"
-                )
+                st.success("Medicine added to prescription successfully! ✅")
 
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
-                st.error(
-                    f"Database error: {err}"
-                )
+                st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
@@ -2090,17 +1699,10 @@ elif menu == "Prescriptions":
                     connection.close()
 
     elif not prescription_options_data:
-
-        st.info(
-            "Create a prescription first before adding medicines."
-        )
+        st.info("Create a prescription first before adding medicines.")
 
     elif not medicines:
-
-        st.warning(
-            "No medicines with available stock."
-        )
-
+        st.warning("No medicines with available stock.")
 
     # ============================================================
     # 4. VIEW PRESCRIPTION MEDICINES
@@ -2147,20 +1749,12 @@ elif menu == "Prescriptions":
     connection.close()
 
     if prescription_items:
-
-        st.dataframe(
-            prescription_items,
-            use_container_width=True
-        )
+        st.dataframe(prescription_items, use_container_width=True)
 
     else:
-
-        st.info(
-            "No medicines have been added to prescriptions yet."
-        )
+        st.info("No medicines have been added to prescriptions yet.")
 
 elif menu == "Billing":
-
     st.header("💰 Billing Management")
 
     # ============================================================
@@ -2212,16 +1806,10 @@ elif menu == "Billing":
     st.subheader("📋 Bills")
 
     if bills:
-
-        st.dataframe(
-            bills,
-            use_container_width=True
-        )
+        st.dataframe(bills, use_container_width=True)
 
     else:
-
         st.info("No bills found.")
-
 
     # ============================================================
     # 2. CREATE BILL
@@ -2259,86 +1847,50 @@ elif menu == "Billing":
     cursor.close()
     connection.close()
 
-
     if patients:
-
         patient_options = {
-            f'{p["patient_id"]} - '
-            f'{p["first_name"]} '
-            f'{p["last_name"]}':
-            p["patient_id"]
+            f"{p['patient_id']} - {p['first_name']} {p['last_name']}": p["patient_id"]
             for p in patients
         }
 
-        selected_patient = st.selectbox(
-            "Select Patient",
-            list(patient_options.keys())
-        )
+        selected_patient = st.selectbox("Select Patient", list(patient_options.keys()))
 
         patient_id = patient_options[selected_patient]
 
         # Only show appointments belonging to selected patient
         patient_appointments = [
-            a for a in appointments
-            if a["patient_id"] == patient_id
+            a for a in appointments if a["patient_id"] == patient_id
         ]
 
         appointment_options = {
-            f'{a["appointment_id"]} - '
-            f'{a["appointment_date"]}':
-            a["appointment_id"]
+            f"{a['appointment_id']} - {a['appointment_date']}": a["appointment_id"]
             for a in patient_appointments
         }
 
-        appointment_options_with_none = {
-            "No Appointment": None,
-            **appointment_options
-        }
+        appointment_options_with_none = {"No Appointment": None, **appointment_options}
 
         selected_appointment = st.selectbox(
-            "Select Appointment",
-            list(appointment_options_with_none.keys())
+            "Select Appointment", list(appointment_options_with_none.keys())
         )
 
-        appointment_id = appointment_options_with_none[
-            selected_appointment
-        ]
+        appointment_id = appointment_options_with_none[selected_appointment]
 
         with st.form("create_bill_form"):
+            bill_date = st.date_input("Bill Date")
 
-            bill_date = st.date_input(
-                "Bill Date"
-            )
-
-            payment_status = st.selectbox(
-                "Payment Status",
-                [
-                    "Pending",
-                    "Paid"
-                ]
-            )
+            payment_status = st.selectbox("Payment Status", ["Pending", "Paid"])
 
             payment_method = st.selectbox(
-                "Payment Method",
-                [
-                    "Cash",
-                    "UPI",
-                    "Card",
-                    "Net Banking"
-                ]
+                "Payment Method", ["Cash", "UPI", "Card", "Net Banking"]
             )
 
-            submitted = st.form_submit_button(
-                "💰 Create Bill"
-            )
+            submitted = st.form_submit_button("💰 Create Bill")
 
         if submitted:
-
             connection = None
             cursor = None
 
             try:
-
                 connection = get_connection()
                 cursor = connection.cursor()
 
@@ -2359,39 +1911,29 @@ elif menu == "Billing":
                     appointment_id,
                     bill_date,
                     payment_status,
-                    payment_method
+                    payment_method,
                 )
 
-                cursor.execute(
-                    query,
-                    values
-                )
+                cursor.execute(query, values)
 
                 connection.commit()
 
-                st.success(
-                    "Bill created successfully! ✅"
-                )
+                st.success("Bill created successfully! ✅")
 
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
-                st.error(
-                    f"Database error: {err}"
-                )
+                st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
                 if connection:
                     connection.close()
-
 
     # ============================================================
     # 3. ADD BILL ITEM
@@ -2422,53 +1964,30 @@ elif menu == "Billing":
     cursor.close()
     connection.close()
 
-
     if bill_options_data:
-
         bill_options = {
-            f'Bill #{b["bill_id"]} - '
-            f'{b["patient_name"]} '
-            f'({b["bill_date"]})':
-            b["bill_id"]
+            f"Bill #{b['bill_id']} - {b['patient_name']} ({b['bill_date']})": b[
+                "bill_id"
+            ]
             for b in bill_options_data
         }
 
-        selected_bill = st.selectbox(
-            "Select Bill",
-            list(bill_options.keys())
-        )
+        selected_bill = st.selectbox("Select Bill", list(bill_options.keys()))
 
         bill_id = bill_options[selected_bill]
 
         with st.form("bill_item_form"):
+            description = st.text_input("Description", placeholder="e.g. Consultation")
 
-            description = st.text_input(
-                "Description",
-                placeholder="e.g. Consultation"
-            )
+            quantity = st.number_input("Quantity", min_value=1, step=1)
 
-            quantity = st.number_input(
-                "Quantity",
-                min_value=1,
-                step=1
-            )
+            unit_price = st.number_input("Unit Price", min_value=0.0, step=50.0)
 
-            unit_price = st.number_input(
-                "Unit Price",
-                min_value=0.0,
-                step=50.0
-            )
-
-            submitted_item = st.form_submit_button(
-                "➕ Add Bill Item"
-            )
+            submitted_item = st.form_submit_button("➕ Add Bill Item")
 
         if submitted_item:
-
             if not description.strip():
-                st.error(
-                    "Please enter a description."
-                )
+                st.error("Please enter a description.")
                 st.stop()
 
             amount = quantity * unit_price
@@ -2477,7 +1996,6 @@ elif menu == "Billing":
             cursor = None
 
             try:
-
                 connection = get_connection()
                 cursor = connection.cursor()
 
@@ -2493,44 +2011,28 @@ elif menu == "Billing":
                     VALUES (%s, %s, %s, %s, %s)
                 """
 
-                values = (
-                    bill_id,
-                    description,
-                    quantity,
-                    unit_price,
-                    amount
-                )
+                values = (bill_id, description, quantity, unit_price, amount)
 
-                cursor.execute(
-                    query,
-                    values
-                )
+                cursor.execute(query, values)
 
                 connection.commit()
 
-                st.success(
-                    "Bill item added successfully! ✅"
-                )
+                st.success("Bill item added successfully! ✅")
 
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
-                st.error(
-                    f"Database error: {err}"
-                )
+                st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 
                 if connection:
                     connection.close()
-
 
     # ============================================================
     # 4. VIEW BILL ITEMS
@@ -2568,18 +2070,10 @@ elif menu == "Billing":
     connection.close()
 
     if bill_items:
-
-        st.dataframe(
-            bill_items,
-            use_container_width=True
-        )
+        st.dataframe(bill_items, use_container_width=True)
 
     else:
-
-        st.info(
-            "No bill items have been added yet."
-        )
-
+        st.info("No bill items have been added yet.")
 
     # ============================================================
     # 5. UPDATE PAYMENT STATUS
@@ -2588,79 +2082,50 @@ elif menu == "Billing":
     st.subheader("🔄 Update Payment Status")
 
     if bills:
-
         bill_status_options = {
-            f'Bill #{b["bill_id"]} - '
-            f'{b["patient_name"]} '
-            f'(₹{b["total_amount"]})':
-            b
+            f"Bill #{b['bill_id']} - {b['patient_name']} (₹{b['total_amount']})": b
             for b in bills
         }
 
         selected_bill_status = st.selectbox(
-            "Select Bill",
-            list(bill_status_options.keys())
+            "Select Bill", list(bill_status_options.keys())
         )
 
-        selected_bill_data = bill_status_options[
-            selected_bill_status
-        ]
+        selected_bill_data = bill_status_options[selected_bill_status]
 
-        payment_status_options = [
-            "Pending",
-            "Paid"
-        ]
+        payment_status_options = ["Pending", "Paid"]
 
-        current_status = selected_bill_data[
-            "payment_status"
-        ]
+        current_status = selected_bill_data["payment_status"]
 
         status_index = (
-            payment_status_options.index(
-                current_status
-            )
+            payment_status_options.index(current_status)
             if current_status in payment_status_options
             else 0
         )
 
         new_payment_status = st.selectbox(
-            "Payment Status",
-            payment_status_options,
-            index=status_index
+            "Payment Status", payment_status_options, index=status_index
         )
 
-        payment_method_options = [
-            "Cash",
-            "UPI",
-            "Card",
-            "Net Banking"
-        ]
+        payment_method_options = ["Cash", "UPI", "Card", "Net Banking"]
 
-        current_method = selected_bill_data[
-            "payment_method"
-        ]
+        current_method = selected_bill_data["payment_method"]
 
         method_index = (
-            payment_method_options.index(
-                current_method
-            )
+            payment_method_options.index(current_method)
             if current_method in payment_method_options
             else 0
         )
 
         new_payment_method = st.selectbox(
-            "Payment Method",
-            payment_method_options,
-            index=method_index
+            "Payment Method", payment_method_options, index=method_index
         )
 
         if st.button("🔄 Update Payment"):
-
             connection = None
             cursor = None
 
             try:
-
                 connection = get_connection()
                 cursor = connection.cursor()
 
@@ -2675,33 +2140,24 @@ elif menu == "Billing":
                 values = (
                     new_payment_status,
                     new_payment_method,
-                    selected_bill_data["bill_id"]
+                    selected_bill_data["bill_id"],
                 )
 
-                cursor.execute(
-                    query,
-                    values
-                )
+                cursor.execute(query, values)
 
                 connection.commit()
 
-                st.success(
-                    "Payment information updated successfully! ✅"
-                )
+                st.success("Payment information updated successfully! ✅")
 
                 st.rerun()
 
             except mysql.connector.Error as err:
-
                 if connection:
                     connection.rollback()
 
-                st.error(
-                    f"Database error: {err}"
-                )
+                st.error(f"Database error: {err}")
 
             finally:
-
                 if cursor:
                     cursor.close()
 

@@ -1,5 +1,5 @@
-import streamlit as st
 import mysql.connector
+import streamlit as st
 
 
 def get_connection():
@@ -8,7 +8,7 @@ def get_connection():
         port=st.secrets["mysql"]["port"],
         user=st.secrets["mysql"]["user"],
         password=st.secrets["mysql"]["password"],
-        database=st.secrets["mysql"]["database"]
+        database=st.secrets["mysql"]["database"],
     )
 
     return connection
