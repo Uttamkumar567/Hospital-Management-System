@@ -1,4 +1,3 @@
-
 name: Hospital Management System CI
 
 on:
@@ -10,6 +9,26 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: testpassword
+          MYSQL_DATABASE: hospital_management_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -ptestpassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      TEST_DB_HOST: 127.0.0.1
+      TEST_DB_PORT: 3306
+      TEST_DB_USER: root
+      TEST_DB_PASSWORD: testpassword
 
     steps:
       - name: Checkout Repository
@@ -27,6 +46,19 @@ jobs:
           pip install -r requirements-dev.txt
           pip install pip-audit
 
+      - name: Install MySQL Client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y default-mysql-client
+
+      - name: Initialize Test Database
+        run: |
+          mysql --host=127.0.0.1 \
+                --port=3306 \
+                --user=root \
+                --password="$TEST_DB_PASSWORD" \
+                hospital_management_test < database/schema_test.sql
+
       - name: Check Python Syntax
         run: python -m compileall -q app
 
@@ -34,7 +66,7 @@ jobs:
         run: python -m streamlit --version
 
       - name: Run Tests
-        run: python -m pytest -q
+        run: python -m pytest -v
 
       - name: Check Code Quality
         run: ruff check app tests
