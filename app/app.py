@@ -1,5 +1,6 @@
 import mysql.connector
 import streamlit as st
+from auth import authenticate_user
 from db import get_connection
 from validators import validate_appointment
 
@@ -7,17 +8,68 @@ st.set_page_config(
     page_title="Hospital Management System", page_icon="🏥", layout="wide"
 )
 
-st.title("🏥 Hospital Management System")
-st.caption("Central dashboard for hospital operations")
+# ============================================================
+# LOGIN AND AUTHENTICATION
+# ============================================================
+
+if "user" not in st.session_state:
+    st.session_state.user = None
+
+if st.session_state.user is None:
+    st.title("🏥 Hospital Management System")
+    st.subheader("User Login")
+    st.caption("Please log in to access the hospital management system.")
+
+    with st.form("login_form"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+
+        login_button = st.form_submit_button("Login")
+
+    if login_button:
+        if not username.strip() or not password:
+            st.error("Please enter both username and password.")
+        else:
+            try:
+                user = authenticate_user(username.strip(), password)
+
+                if user:
+                    st.session_state.user = user
+                    st.rerun()
+                else:
+                    st.error("Invalid username or password.")
+
+            except mysql.connector.Error as error:
+                print(f"Login database error: {error}")
+                st.error("Unable to login. Please check the database connection.")
+
+    st.stop()
+
+
+# ============================================================
+# USER INFORMATION AND LOGOUT
+# ============================================================
+
+current_user = st.session_state.user
+user_role = current_user["role"]
 
 st.sidebar.title("🏥 Hospital HMS")
-st.sidebar.caption("Hospital Management System")
+st.sidebar.write(f"Welcome, **{current_user['full_name']}**")
+st.sidebar.caption(f"Role: {user_role}")
+
+if st.sidebar.button("Logout"):
+    st.session_state.user = None
+    st.rerun()
 
 st.sidebar.divider()
 
-menu = st.sidebar.radio(
-    "Navigation",
-    [
+
+# ============================================================
+# ROLE-BASED NAVIGATION
+# ============================================================
+
+role_menus = {
+    "Admin": [
         "Dashboard",
         "Patients",
         "Doctors",
@@ -27,10 +79,40 @@ menu = st.sidebar.radio(
         "Prescriptions",
         "Billing",
     ],
+    "Doctor": [
+        "Dashboard",
+        "Appointments",
+        "Medical Records",
+        "Lab Tests",
+        "Prescriptions",
+    ],
+    "Receptionist": [
+        "Dashboard",
+        "Patients",
+        "Appointments",
+        "Billing",
+    ],
+}
+
+allowed_menus = role_menus.get(user_role, [])
+
+if not allowed_menus:
+    st.error("Your account does not have a valid role.")
+    st.stop()
+
+menu = st.sidebar.radio(
+    "Navigation",
+    allowed_menus,
 )
 
 st.sidebar.divider()
 st.sidebar.caption("DBMS Project • MySQL + Streamlit")
+
+
+# ============================================================
+# EXISTING HOSPITAL MANAGEMENT MODULES START BELOW
+# ============================================================
+
 
 if menu == "Dashboard":
     st.title("🏥 Hospital Management Dashboard")

@@ -1,6 +1,6 @@
-
 from getpass import getpass
 
+import mysql.connector
 from auth import create_user, ensure_users_table
 
 
@@ -31,8 +31,8 @@ def main():
         create_user(full_name, username, password, "Admin")
         print("\nAdmin account created successfully!")
 
-    except Exception as error:
-        print(f"\nError creating admin account: {error}")
+    except mysql.connector.Error as error:
+        print(f"\nDatabase error: {error}")
 
 
 if __name__ == "__main__":

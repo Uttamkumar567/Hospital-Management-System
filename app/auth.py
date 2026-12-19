@@ -1,10 +1,8 @@
-
 import hashlib
 import hmac
 import secrets
 
 from db import get_connection
-
 
 ROLES = ("Admin", "Doctor", "Receptionist")
 

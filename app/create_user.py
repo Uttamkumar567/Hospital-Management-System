@@ -1,7 +1,7 @@
-
 from getpass import getpass
 
-from auth import create_user, ensure_users_table, ROLES
+import mysql.connector
+from auth import ROLES, create_user, ensure_users_table
 
 
 def main():
@@ -41,8 +41,8 @@ def main():
         create_user(full_name, username, password, role)
         print(f"\n{role} account created successfully!")
 
-    except Exception as error:
-        print(f"\nError creating user: {error}")
+    except mysql.connector.Error as error:
+        print(f"\nDatabase error: {error}")
 
 
 if __name__ == "__main__":
